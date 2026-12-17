@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>LOTUS — Beauty Studio</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#141a1a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none;color:#f5f0e9;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.brand{position:absolute;top:calc(env(safe-area-inset-top) + 15px);left:16px;padding:10px 13px;border:1px solid #ffffff24;background:#14201dcc;backdrop-filter:blur(16px);border-radius:13px;box-shadow:0 6px 24px #0003}
+.brand b{font-size:11px;letter-spacing:.24em;color:#e7d2b8}.brand span{display:block;margin-top:3px;font-size:9px;letter-spacing:.14em;color:#c1c6be}
+#status{position:absolute;top:calc(env(safe-area-inset-top) + 15px);right:14px;padding:10px 12px;border-radius:12px;background:#14201dcc;border:1px solid #ffffff24;color:#cbd0c9;font-size:10px;letter-spacing:.08em}
+#hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);white-space:nowrap;max-width:90vw;padding:12px 17px;border-radius:14px;background:#111b1be8;border:1px solid #ffffff26;box-shadow:0 8px 30px #0005;font-size:12px;text-align:center}
+#talk{position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom) + 24px);pointer-events:auto;border:1px solid #ead8c1;background:linear-gradient(145deg,#e7d4bb,#bda58b);color:#18211e;font-weight:700;letter-spacing:.1em;border-radius:50px;padding:16px 19px;font-size:11px;box-shadow:0 7px 25px #0005;display:none}
+#stick{position:absolute;left:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:116px;height:116px;border-radius:50%;border:1px solid #ffffff42;background:#17211d55;backdrop-filter:blur(6px);pointer-events:auto;display:none}
+#nub{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:#e8d8c2c9;border:1px solid #fff9;box-shadow:0 3px 12px #0005}
+#look{position:absolute;inset:0 0 0 34%;pointer-events:auto}
+#subtitle{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 94px);transform:translateX(-50%);max-width:84vw;text-align:center;font-size:15px;line-height:1.35;color:#fff;text-shadow:0 2px 9px #000;opacity:0;transition:opacity .25s}
+#start{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#52615b88,#101817f5 75%);backdrop-filter:blur(12px)}
+.card{width:min(480px,100%);padding:30px 26px;border-radius:25px;border:1px solid #ffffff28;background:linear-gradient(145deg,#27332feF,#141e1df2);box-shadow:0 30px 100px #000a}
+.kicker{font-size:10px;letter-spacing:.27em;color:#d9bd9d}.card h1{font-size:clamp(30px,8vw,42px);font-weight:500;letter-spacing:-.04em;margin:12px 0}.card p{font-size:14px;line-height:1.6;color:#c5cec7}.card button{width:100%;padding:16px;margin-top:12px;border:0;border-radius:13px;background:linear-gradient(130deg,#ead8c2,#bda58b);color:#17201d;font-weight:800;letter-spacing:.13em}
+.note{font-size:10px!important;color:#9eaaa2!important;margin-top:14px}
+@media (pointer:coarse){#stick{display:block}#talk{display:block}}
+@media (orientation:landscape) and (max-height:500px){.brand{top:8px}.brand span{display:none}#status{top:8px}#stick{width:90px;height:90px;bottom:12px}#nub{left:26px;top:26px;width:36px;height:36px}#hint{bottom:12px}#talk{bottom:16px;padding:12px 15px}}
+</style></head>
+<body>
+<div id="ui">
+ <div class="brand"><b>LOTUS / STUDIO</b><span>BEAUTY • CARE • TECHNOLOGY</span></div>
+ <div id="status">3D EXPERIENCE · IPHONE</div>
+ <div id="look"></div><div id="stick"><div id="nub"></div></div>
+ <div id="subtitle"></div><div id="hint">Осмотритесь и найдите аппарат Lotus</div>
+ <button id="talk">ПОГОВОРИТЬ С LOTUS</button>
+</div>
+<div id="start"><div class="card">
+ <div class="kicker">IMMERSIVE 3D ROOM</div><h1>Кабинет Lotus</h1>
+ <p>Премиальный кабинет косметологии. Исследуйте комнату, подойдите к аппарату — он заговорит голосом из вашей записи.</p>
+ <p>На iPhone: джойстик слева — движение, свайп справа — обзор. Нажмите кнопку рядом с аппаратом, чтобы услышать его.</p>
+ <button id="enter">ВОЙТИ В КАБИНЕТ</button>
+ <p class="note">Для лучшей графики откройте игру в Safari и поверните iPhone горизонтально.</p>
+ </div></div>
+<audio id="voice" src="Lotus.mp3" preload="auto"></audio>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=s=>document.querySelector(s), audio=$('#voice');
+let scene,camera,renderer,clock,started=false,playing=false,near=false;
+let yaw=0,pitch=0,player=new THREE.Vector3(0,0,5.7),move={x:0,y:0},lookDrag=false,lastX=0,lastY=0,blink=0,nextBlink=2.3,mouth=0;
+const colliders=[];
+const mat=(color,rough=.7,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const cream=mat('#eeeae1',.32), porcelain=mat('#f8f7f2',.24), warmWhite=mat('#e5e3dc',.38), stone=mat('#777f7b',.85), wood=mat('#987b5c',.48), brass=mat('#b69a75',.32,.65), sage=mat('#82958a',.78), dark=mat('#172020',.3), pink=mat('#c68f9b',.42);
+function mesh(geo,material,parent=scene,pos=[0,0,0],rot=[0,0,0]){let m=new THREE.Mesh(geo,material);m.position.set(...pos);m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function box(parent,pos,size,material,rot=[0,0,0],r=0){let g=new THREE.BoxGeometry(...size);let m=mesh(g,material,parent,pos,rot);if(r){let edges=new THREE.EdgesGeometry(g);let l=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.08}));m.add(l)}return m}
+function cylinder(parent,pos,r1,r2,h,material,seg=32,rot=[0,0,0]){return mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material,parent,pos,rot)}
+function sphere(parent,pos,scale,material){let m=mesh(new THREE.SphereGeometry(1,32,24),material,parent,pos);m.scale.set(...scale);return m}
+function roundedBox(parent,pos,size,r,material){let shape=new THREE.Shape();let x=-size[0]/2,y=-size[1]/2;shape.moveTo(x+r,y);shape.lineTo(x+size[0]-r,y);shape.quadraticCurveTo(x+size[0],y,x+size[0],y+r);shape.lineTo(x+size[0],y+size[1]-r);shape.quadraticCurveTo(x+size[0],y+size[1],x+size[0]-r,y+size[1]);shape.lineTo(x+r,y+size[1]);shape.quadraticCurveTo(x,y+size[1],x,y+size[1]-r);shape.lineTo(x,y+r);shape.quadraticCurveTo(x,y,x+r,y);let geo=new THREE.ExtrudeGeometry(shape,{depth:size[2],bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.035,bevelThickness:.035});geo.translate(0,0,-size[2]/2);return mesh(geo,material,parent,pos)}
+function makeRoom(){
+scene.background=new THREE.Color('#aeb6b2');scene.fog=new THREE.Fog('#aeb6b2',13,27);
+const floor=box(scene,[0,-.12,0],[14,.24,16],stone);floor.receiveShadow=true;
+// tile joints
+for(let x=-6.5;x<=6.5;x+=1.3)box(scene,[x,.005,0],[.012,.012,16],mat('#aeb4ae'));
+for(let z=-7.5;z<=7.5;z+=1.35)box(scene,[0,.006,z],[14,.012,.012],mat('#aeb4ae'));
+// walls
+box(scene,[0,2.1,-8],[14,4.2,.22],mat('#b7bfba'));
+box(scene,[-7,2.1,0],[.22,4.2,16],mat('#9ca8a3'));
+box(scene,[7,2.1,0],[.22,4.2,16],mat('#aab4af'));
+// skirting
+box(scene,[0,.09,-7.84],[14,.18,.1],porcelain);box(scene,[-6.84,.09,0],[.1,.18,16],porcelain);
+// window on right
+box(scene,[6.86,2.35,-1.2],[.07,3.2,3.5],mat('#dce6e2',.15));
+for(let z=-2.9;z<.6;z+=.36)box(scene,[6.79,2.35,z],[.09,3.28,.07],porcelain);
+// window glow
+const winLight=new THREE.PointLight('#fff1dc',22,8);winLight.position.set(5.8,3.2,-1);scene.add(winLight);
+// wall art
+box(scene,[-3.9,2.6,-7.84],[1.8,1.3,.09],wood);
+box(scene,[-3.9,2.6,-7.77],[1.55,1.05,.04],sage);
+sphere(scene,[-4.15,2.65,-7.72],[.34,.4,.035],mat('#e3d2b9'));
+sphere(scene,[-3.65,2.5,-7.72],[.22,.3,.04],mat('#b6c4b8'));
+// ceiling cove
+box(scene,[0,4.17,0],[14,.16,16],mat('#d5d8d1'));
+}
+function makeSofa(){
+const g=new THREE.Group();scene.add(g);g.position.set(-4,0,1.4);
+roundedBox(g,[0,.43,0],[2.9,.55,1.12],.16,mat('#c5bdb0'));
+roundedBox(g,[0,1.02,-.42],[2.9,1.12,.34],.15,mat('#d0c8bc'));
+roundedBox(g,[-1.35,.72,0],[.3,.72,1.15],.12,mat('#c9c1b5'));
+roundedBox(g,[1.35,.72,0],[.3,.72,1.15],.12,mat('#c9c1b5'));
+for(let x of [-1.12,1.12])for(let z of [-.38,.38])cylinder(g,[x,.17,z],.055,.07,.34,wood,16);
+roundedBox(g,[-.65,.83,-.02],[.72,.42,.18],.08,mat('#b7c3b9'));
+roundedBox(g,[.55,.83,-.02],[.72,.42,.18],.08,mat('#e0d5c7'));
+}
+function makeBed(){
+const g=new THREE.Group();scene.add(g);g.position.set(.9,0,-.1);
+roundedBox(g,[0,.78,0],[2.65,.32,1.18],.2,cream);
+roundedBox(g,[0,.99,0],[2.58,.16,1.12],.16,porcelain);
+roundedBox(g,[0,1.12,-.45],[1.1,.17,.3],.1,mat('#e5ded2'));
+for(let x of [-1.05,1.05])for(let z of [-.42,.42])cylinder(g,[x,.37,z],.045,.06,.74,wood,16);
+box(g,[0,.47,0],[2.2,.12,.8],wood);
+}
+function makePlant(x,z,scale=1){
+const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);cylinder(g,[0,.32,0],.25,.33,.62,mat('#a99b87'));
+for(let i=0;i<8;i++){let a=i*Math.PI/4;let leaf=sphere(g,[Math.cos(a)*.23,.85+Math.sin(i*2)*.12,Math.sin(a)*.23],[.12,.52,.07],i%2?sage:mat('#71877a'));leaf.rotation.z=-Math.cos(a)*.48;leaf.rotation.x=Math.sin(a)*.45}
+cylinder(g,[0,.68,0],.035,.04,.65,mat('#687d6d'));
+}
+function makeSideDetails(){
+makePlant(-5.6,4.5,1);
+const table=new THREE.Group();scene.add(table);table.position.set(-1.75,0,2.7);
+cylinder(table,[0,.58,0],.52,.52,.12,wood);cylinder(table,[0,.3,0],.07,.1,.56,brass);
+cylinder(table,[-.12,.72,0],.09,.09,.16,mat('#d8d2c8'));cylinder(table,[-.12,.82,0],.065,.065,.05,brass);
+cylinder(table,[.22,.72,.08],.12,.12,.06,mat('#596c61'));
+box(scene,[-5.7,2.25,-7.7],[1.9,.09,.42],wood);
+for(let i=0;i<4;i++){cylinder(scene,[-6.35+i*.42,2.46,-7.65],.09,.1,.34,[cream,sage,pink,porcelain][i]);}
+}
+let faceTexture,faceCtx,faceCanvas,faceMat,faceMesh;
+function drawFace(){
+const c=faceCtx;c.clearRect(0,0,512,256);
+const grad=c.createLinearGradient(0,0,0,256);grad.addColorStop(0,'#1c2829');grad.addColorStop(1,'#0d1517');c.fillStyle=grad;c.fillRect(0,0,512,256);
+c.fillStyle='#d5c6b3';c.font='18px Arial';c.textAlign='center';c.fillText('LOTUS',256,28);
+const eyeY=105,close=blink<.14?Math.max(.06,blink/.14):1;
+for(let x of [180,332]){c.fillStyle='#f3e8db';c.beginPath();c.ellipse(x,eyeY,22,25*close,0,0,Math.PI*2);c.fill();c.fillStyle='#293331';c.beginPath();c.arc(x,eyeY+2,9,0,Math.PI*2);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x-3,eyeY-3,3,0,Math.PI*2);c.fill()}
+c.strokeStyle='#c69c91';c.lineWidth=4;c.beginPath();c.moveTo(256,126);c.quadraticCurveTo(247,142,256,146);c.stroke();
+c.fillStyle='#c77e83';c.beginPath();c.ellipse(256,190,playing?17+mouth*25:19,playing?5+mouth*17:5,0,0,Math.PI*2);c.fill();
+c.strokeStyle='#f0c4b7';c.lineWidth=2;c.stroke();
+faceTexture.needsUpdate=true;
+}
+function makeMachine(){
+const g=new THREE.Group();scene.add(g);g.position.set(3.9,0,-3.35);
+roundedBox(g,[0,1.2,0],[1.16,2.38,.94],.16,porcelain);
+roundedBox(g,[0,2.45,-.03],[1.42,.56,1.08],.16,cream);
+roundedBox(g,[0,2.74,.01],[1.34,.1,.98],.06,porcelain);
+// screen panel front facing room (positive z)
+roundedBox(g,[0,2.49,.53],[1.08,.54,.055],.08,dark);
+faceCanvas=document.createElement('canvas');faceCanvas.width=512;faceCanvas.height=256;faceCtx=faceCanvas.getContext('2d');faceTexture=new THREE.CanvasTexture(faceCanvas);faceTexture.colorSpace=THREE.SRGBColorSpace;
+faceMat=new THREE.MeshBasicMaterial({map:faceTexture,side:THREE.DoubleSide});
+faceMesh=mesh(new THREE.PlaneGeometry(.94,.43),faceMat,g,[0,2.49,.565]);drawFace();
+// brand and controls
+const logo=box(g,[0,1.57,.48],[.55,.07,.025],dark); 
+for(let i=0;i<2;i++){roundedBox(g,[.68-i*.03,1.85-i*.42,.05],[.22,.35,.2],.06,porcelain);roundedBox(g,[.68-i*.03,1.85-i*.42,.17],[.15,.22,.025],.045,pink)}
+// top applicators
+for(let i=0;i<3;i++){let x=-.48+i*.34;roundedBox(g,[x,3.02,-.25],[.18,.66,.2],.05,porcelain);cylinder(g,[x,3.38,-.25],.055,.055,.12,dark,16)}
+// right handpiece and coiled hose approximation
+roundedBox(g,[.88,2.1,-.12],[.22,.76,.25],.09,porcelain);
+sphere(g,[.88,2.53,-.12],[.19,.2,.19],cream);
+const hose=new THREE.CatmullRomCurve3([new THREE.Vector3(.9,1.85,-.12),new THREE.Vector3(1.02,1.1,.0),new THREE.Vector3(.92,.2,.22),new THREE.Vector3(.15,.12,.42),new THREE.Vector3(-.2,.2,.4)]);
+mesh(new THREE.TubeGeometry(hose,60,.045,10,false),porcelain,g);
+roundedBox(g,[-.78,1.05,.03],[.22,.45,.28],.08,porcelain);
+sphere(g,[-.78,1.26,.19],[.15,.16,.08],cream);
+for(let x of [-.42,.42])for(let z of [-.31,.31]){cylinder(g,[x,.11,z],.09,.1,.18,dark,20);sphere(g,[x,.08,z+.02],[.09,.07,.09],mat('#c7c7bf'))}
+return g;
+}
+function setup(){
+scene=new THREE.Scene();clock=new THREE.Clock();
+camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,80);camera.position.set(0,1.65,5.7);
+renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+document.body.prepend(renderer.domElement);
+makeRoom();makeSofa();makeBed();makeSideDetails();makeMachine();makePlant(5.8,3.9,.9);
+// lights
+scene.add(new THREE.HemisphereLight('#f1eee4','#59665f',2.1));
+const key=new THREE.DirectionalLight('#fff1dc',3.2);key.position.set(-3,7,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;scene.add(key);
+const fill=new THREE.PointLight('#d8e6e1',32,12);fill.position.set(-4,3,0);scene.add(fill);
+const warm=new THREE.PointLight('#e9cba7',25,8);warm.position.set(1.5,3.2,-4);scene.add(warm);
+const rim=new THREE.PointLight('#e9e1d4',18,7);rim.position.set(4,3,-2);scene.add(rim);
+camera.rotation.order='YXZ';
+addEventListener('resize',onResize);
+}
+function onResize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth>innerHeight?61:72;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));renderer.setSize(innerWidth,innerHeight)}
+function update(dt,t){
+if(!started)return;
+let speed=2.25,dx=move.x,dy=move.y;
+if(dx||dy){let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));player.addScaledVector(right,dx*speed*dt);player.addScaledVector(forward,dy*speed*dt)}
+player.x=THREE.MathUtils.clamp(player.x,-5.9,5.9);player.z=THREE.MathUtils.clamp(player.z,-7.1,6.7);
+camera.position.set(player.x,1.65,player.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+near=player.distanceTo(new THREE.Vector3(3.9,0,-3.35))<2.8;
+$('#hint').textContent=near?(playing?'Lotus разговаривает с вами':'Вы рядом с Lotus — нажмите кнопку разговора'):'Исследуйте кабинет и найдите аппарат Lotus';
+if(playing){let a=audio.currentTime;mouth=.5+.5*Math.sin(a*12)+.24*Math.sin(a*21);mouth=Math.max(0,Math.min(1,mouth))}
+else mouth*=.84;
+blink+=dt;if(blink>nextBlink){blink=0;nextBlink=2+Math.random()*3}
+if(faceCtx)drawFace();
+}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt,clock.elapsedTime);renderer.render(scene,camera)}
+function talk(){if(!near){$('#hint').textContent='Подойдите ближе к аппарату Lotus';return}audio.currentTime=0;audio.play().then(()=>{playing=true;$('#subtitle').textContent='Здравствуйте! Я Lotus. Рада вас видеть.';$('#subtitle').style.opacity=1}).catch(()=>{$('#hint').textContent='Нажмите ещё раз, чтобы разрешить воспроизведение звука'})}
+audio.addEventListener('ended',()=>{playing=false;mouth=0;$('#subtitle').style.opacity=0});
+$('#talk').addEventListener('click',talk);
+$('#enter').addEventListener('click',async()=>{started=true;$('#start').style.display='none';try{await document.documentElement.requestFullscreen?.()}catch(e){}});
+const stick=$('#stick'),nub=$('#nub');let stickId=null,center={x:0,y:0};
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);let r=stick.getBoundingClientRect();center={x:r.left+r.width/2,y:r.top+r.height/2};setStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)setStick(e)});
+function setStick(e){let dx=e.clientX-center.x,dy=e.clientY-center.y,L=34,len=Math.hypot(dx,dy),k=len>L?L/len:1; nub.style.transform=`translate(${dx*k}px,${dy*k}px)`;move.x=dx*k/L;move.y=-dy*k/L}
+function resetStick(){stickId=null;move={x:0,y:0};nub.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+const look=$('#look');look.addEventListener('pointerdown',e=>{lookDrag=true;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});
+look.addEventListener('pointermove',e=>{if(!lookDrag)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.55,.55)});
+look.addEventListener('pointerup',()=>lookDrag=false);look.addEventListener('pointercancel',()=>lookDrag=false);
+addEventListener('keydown',e=>{if(e.key==='e'||e.key==='E')talk();if(e.key==='w'||e.key==='ArrowUp')move.y=1;if(e.key==='s'||e.key==='ArrowDown')move.y=-1;if(e.key==='a'||e.key==='ArrowLeft')move.x=-1;if(e.key==='d'||e.key==='ArrowRight')move.x=1});
+addEventListener('keyup',e=>{if(['w','s','ArrowUp','ArrowDown'].includes(e.key))move.y=0;if(['a','d','ArrowLeft','ArrowRight'].includes(e.key))move.x=0});
+setup();animate();
+</script></body></html>
